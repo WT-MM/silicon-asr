@@ -1,0 +1,135 @@
+[project]
+
+name = "silicon-asr"
+description = "Fast local speech-to-text runners for Apple silicon (CoreML/ANE, MLX) with honest benchmarks"
+authors = [
+    { name = "WT-MM" },
+]
+license = "MIT"
+readme = "README.md"
+requires-python = ">= 3.11"
+dynamic = ["version"]
+dependencies = [
+    "numpy>=1.26",
+    "coremltools>=8.0",
+    "huggingface_hub>=0.23",
+]
+keywords = ["asr", "speech-to-text", "coreml", "ane", "apple-silicon", "parakeet", "whisper", "mlx", "transcription"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+
+[project.urls]
+
+Repository = "https://github.com/WT-MM/silicon-asr"
+
+[project.optional-dependencies]
+
+dev = [
+    "ruff",
+    "mypy",
+    "pytest",
+]
+mlx = [
+    "parakeet-mlx>=0.5",
+    "mlx-whisper>=0.4",
+    # Floor only: stops uv backtracking to ancient py<3.10 numba wheels.
+    "numba>=0.59",
+]
+
+[project.scripts]
+
+silicon-asr = "silicon_asr.cli:main"
+
+[build-system]
+
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+
+include-package-data = true
+
+[tool.setuptools.packages.find]
+
+where = ["."]
+include = ["silicon_asr*"]
+
+[tool.setuptools.package-data]
+
+"silicon_asr" = ["*.py", "py.typed"]
+
+[tool.setuptools.dynamic]
+
+version = {attr = "silicon_asr.__version__"}
+
+[tool.pytest.ini_options]
+
+addopts = "-rx -rf -x -q --full-trace"
+testpaths = ["tests"]
+
+markers = [
+    "slow: Marks test as being slow",
+]
+
+[tool.mypy]
+
+pretty = true
+show_column_numbers = true
+show_error_context = true
+show_error_codes = true
+show_traceback = true
+disallow_untyped_defs = true
+strict_equality = true
+allow_redefinition = true
+
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+incremental = true
+namespace_packages = false
+
+# Optional/untyped runtime deps.
+[[tool.mypy.overrides]]
+
+module = ["coremltools", "coremltools.*", "parakeet_mlx", "mlx_whisper", "huggingface_hub"]
+ignore_missing_imports = true
+
+[tool.ruff]
+
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.format]
+
+quote-style = "double"
+docstring-code-format = true
+
+[tool.ruff.lint]
+
+select = ["ANN", "D", "E", "F", "G", "I", "N", "PGH", "PLC", "PLE", "PLR", "PLW", "W"]
+
+ignore = [
+    "D101", "D102", "D103", "D104", "D105", "D106", "D107",
+    "N812", "N817",
+    "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR2004",
+    "PLW0603", "PLW2901",
+]
+
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[tool.ruff.lint.per-file-ignores]
+
+"__init__.py" = ["E402", "F401", "F403", "F811"]
+
+[tool.ruff.lint.isort]
+
+known-first-party = ["silicon_asr", "tests"]
+combine-as-imports = true
+
+[tool.ruff.lint.pydocstyle]
+
+convention = "google"
