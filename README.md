@@ -50,7 +50,23 @@ it; later loads take ~0.2 s).
 
 ## Benchmarks
 
-<!-- BENCH_TABLE -->
+Measured on an **M3 Max**, 12 minutes of speech-dense audio, warm model
+caches, best-of runs (first-ever load adds one-time ANE compilation, see
+above):
+
+| runner | load (s) | transcribe (s) | x realtime | WER* |
+|---|---|---|---|---|
+| parakeet-coreml (ANE) | 2.1 | 5.1 | 142x | 0.116 |
+| parakeet-v2-coreml (ANE) | 0.4 | 4.9 | 146x | 0.104 |
+| parakeet-ctc-coreml (ANE) | 0.3 | **0.7** | **1007x** | 0.170 |
+| parakeet-mlx (GPU) | 0.4 | 8.6 | 84x | 0.097 |
+| whisper-mlx-turbo (GPU) | 0.0 | 220.8 | 3x | 0.098 |
+
+*The test script's quirks ("VLCaption" spoken as one word) put a ~0.09 WER
+floor under every runner here — read the deltas between rows, not the
+absolute values. The 0.6B CoreML rows trade ~1-2 WER points (15-second
+window stitching vs MLX's 120-second chunks) for ~1.7x speed; CTC-110M
+trades accuracy for another 7x on top.
 
 Reproduce with `silicon-asr bench <audio> --runners ... --reference script.txt`
 (WER is case- and punctuation-insensitive word error rate).
