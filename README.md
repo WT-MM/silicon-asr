@@ -53,7 +53,7 @@ it; later loads take ~0.2 s).
 <!-- BENCH_TABLE -->
 
 Reproduce with `silicon-asr bench <audio> --runners ... --reference script.txt`
-(word accuracy is a normalized word-level similarity, not formal WER).
+(WER is case- and punctuation-insensitive word error rate).
 
 Compute-unit notes, from measurement and the literature:
 

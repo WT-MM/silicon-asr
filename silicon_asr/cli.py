@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import difflib
 import logging
 import re
 import sys
@@ -31,12 +30,24 @@ def segments_to_srt(segments: list[Segment]) -> str:
     return "\n".join(lines)
 
 
-def word_accuracy(hypothesis: str, reference: str) -> float:
-    """Similarity of two transcripts in [0, 1] (word-level, case/punct-insensitive)."""
+def word_error_rate(hypothesis: str, reference: str) -> float:
+    """Word error rate (case/punctuation-insensitive). 0.0 is perfect.
+
+    Levenshtein distance over words — unlike difflib's greedy matching, the
+    dynamic program stays globally optimal on repetitive transcripts.
+    """
     norm = lambda s: re.sub(r"[^\w\s]", "", s.lower()).split()  # noqa: E731
-    # autojunk=False: the default heuristic discards frequent words, which
-    # zeroes out scores on repetitive transcripts.
-    return difflib.SequenceMatcher(None, norm(reference), norm(hypothesis), autojunk=False).ratio()
+    ref, hyp = norm(reference), norm(hypothesis)
+    if not ref:
+        return 0.0 if not hyp else 1.0
+    prev = list(range(len(hyp) + 1))
+    for i, ref_word in enumerate(ref, start=1):
+        curr = [i] + [0] * len(hyp)
+        for j, hyp_word in enumerate(hyp, start=1):
+            cost = 0 if ref_word == hyp_word else 1
+            curr[j] = min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost)
+        prev = curr
+    return prev[-1] / len(ref)
 
 
 def cmd_transcribe(args: "argparse.Namespace") -> None:  # type: ignore[name-defined]  # noqa: F821
@@ -79,16 +90,16 @@ def cmd_bench(args: "argparse.Namespace") -> None:  # type: ignore[name-defined]
             result = runner.transcribe_file(args.media)
             times.append(time.time() - t0)
         best = min(times)
-        acc = word_accuracy(result.text, reference) if reference and result else None
-        rows.append((name, load_s, best, duration / best, acc))
+        wer = word_error_rate(result.text, reference) if reference and result else None
+        rows.append((name, load_s, best, duration / best, wer))
 
     print(f"\naudio: {args.media} ({duration:.0f}s), best of {args.runs} runs after warmup\n")
-    header = "| runner | load (s) | transcribe (s) | x realtime |" + (" word acc |" if reference else "")
+    header = "| runner | load (s) | transcribe (s) | x realtime |" + (" WER |" if reference else "")
     print(header)
     print("|" + "---|" * (5 if reference else 4))
-    for name, load_s, best, rtf, acc in rows:
-        acc_cell = f" {acc:.3f} |" if acc is not None else (" |" if reference else "")
-        print(f"| {name} | {load_s:.2f} | {best:.2f} | {rtf:.0f}x |{acc_cell}")
+    for name, load_s, best, rtf, wer in rows:
+        wer_cell = f" {wer:.3f} |" if wer is not None else (" |" if reference else "")
+        print(f"| {name} | {load_s:.2f} | {best:.2f} | {rtf:.0f}x |{wer_cell}")
 
 
 def main() -> None:
@@ -108,7 +119,7 @@ def main() -> None:
     p_be.add_argument("--runners", default="parakeet-coreml,parakeet-mlx")
     p_be.add_argument("--compute-units", default="auto")
     p_be.add_argument("--runs", type=int, default=2)
-    p_be.add_argument("--reference", default=None, help="Reference transcript file for word accuracy")
+    p_be.add_argument("--reference", default=None, help="Reference transcript file for WER")
     p_be.set_defaults(func=cmd_bench)
 
     args = parser.parse_args()
