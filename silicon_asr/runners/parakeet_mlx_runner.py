@@ -10,7 +10,7 @@ import wave
 
 import numpy as np
 
-from silicon_asr.audio import SAMPLE_RATE, load_audio
+from silicon_asr.audio import SAMPLE_RATE
 from silicon_asr.types import Segment, TranscriptionResult
 
 logger = logging.getLogger(__name__)
@@ -46,6 +46,3 @@ class ParakeetMlx:
             return self.transcribe_file(wav_path)
         finally:
             os.unlink(wav_path)
-
-
-__all__ = ["ParakeetMlx", "load_audio"]
