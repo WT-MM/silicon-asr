@@ -34,7 +34,9 @@ def segments_to_srt(segments: list[Segment]) -> str:
 def word_accuracy(hypothesis: str, reference: str) -> float:
     """Similarity of two transcripts in [0, 1] (word-level, case/punct-insensitive)."""
     norm = lambda s: re.sub(r"[^\w\s]", "", s.lower()).split()  # noqa: E731
-    return difflib.SequenceMatcher(None, norm(reference), norm(hypothesis)).ratio()
+    # autojunk=False: the default heuristic discards frequent words, which
+    # zeroes out scores on repetitive transcripts.
+    return difflib.SequenceMatcher(None, norm(reference), norm(hypothesis), autojunk=False).ratio()
 
 
 def cmd_transcribe(args: "argparse.Namespace") -> None:  # type: ignore[name-defined]  # noqa: F821

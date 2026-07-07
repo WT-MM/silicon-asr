@@ -22,3 +22,10 @@ def test_word_accuracy_partial() -> None:
 
 def test_word_accuracy_disjoint() -> None:
     assert word_accuracy("aaa bbb", "ccc ddd") == 0.0
+
+
+def test_word_accuracy_survives_repetitive_text() -> None:
+    # difflib's autojunk heuristic discards words appearing in >1% of the
+    # sequence, collapsing scores to ~0 on repetitive transcripts.
+    text = "the quick brown fox jumps over the lazy dog " * 100
+    assert word_accuracy(text, text) == 1.0
